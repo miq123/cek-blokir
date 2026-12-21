@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https: http:; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Cek Status Blokir Tautan</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f5f9;
+  --panel: #ffffff;
+  --ink: #16202e;
+  --muted: #5d6b80;
+  --line: #d8dee8;
+  --line-soft: #e8ecf3;
+  --accent: #123a6b;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6eef9;
+  --focus: #2b6fd6;
+  --head-bg: #0f2c52;
+  --head-ink: #f3f7fc;
+  --head-line: #c9a24a;
+
+  --open-bg: #fff2cf;   --open-ink: #6b4300;   --open-line: #eebd55;
+  --blocked-bg: #fde3e3; --blocked-ink: #8d1717; --blocked-line: #ee9d9d;
+  --restricted-bg: #e0ebfd; --restricted-ink: #17479b; --restricted-line: #96b8ee;
+  --none-bg: #eceff4;   --none-ink: #4a5668;   --none-line: #c6cdd9;
+
+  --ok-bg: #e2f4ea; --ok-ink: #17623a; --ok-line: #9fd5b6;
+  --warn-bg: #fff2cf; --warn-ink: #6b4300; --warn-line: #eebd55;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e141d;
+    --panel: #161e2b;
+    --ink: #e6ebf3;
+    --muted: #93a0b5;
+    --line: #2a3547;
+    --line-soft: #202a3a;
+    --accent: #6ea4f0;
+    --accent-ink: #0b1626;
+    --accent-soft: #1b2a42;
+    --focus: #8bb7ff;
+    --head-bg: #0a1a31;
+    --head-ink: #eef3fb;
+
+    --open-bg: #3a2c0b;   --open-ink: #f5d58a;   --open-line: #7a5a17;
+    --blocked-bg: #411a1a; --blocked-ink: #f6b0b0; --blocked-line: #7e3131;
+    --restricted-bg: #172a4b; --restricted-ink: #a8c6fa; --restricted-line: #2f4f86;
+    --none-bg: #222b3a;   --none-ink: #b3bdcc;   --none-line: #3a465a;
+
+    --ok-bg: #12301f; --ok-ink: #9be0b8; --ok-line: #2a6342;
+    --warn-bg: #3a2c0b; --warn-ink: #f5d58a; --warn-line: #7a5a17;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--muted); }
+code { font-family: var(--mono); font-size: .92em; background: var(--line-soft); padding: 1px 5px; border-radius: 4px; }
+
+/* ---------- header */
+.top { background: var(--head-bg); color: var(--head-ink); border-bottom: 3px solid var(--head-line); }
+.top-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; padding-bottom: 16px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon { color: var(--head-line); flex: none; }
+.brand h1 { font-size: 20px; line-height: 1.2; margin: 0; letter-spacing: .1px; }
+.brand p { margin: 2px 0 0; font-size: 13px; opacity: .78; }
+.who { font-size: 13px; opacity: .85; white-space: nowrap; }
+
+/* ---------- banner kondisi server */
+.env {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 16px 0 0; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px;
+}
+.env-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.env-text { flex: 1 1 320px; }
+.env.env-ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+.env.env-ok .env-dot { background: var(--ok-ink); }
+.env.env-warn, .env.env-unconfigured { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.env.env-warn .env-dot, .env.env-unconfigured .env-dot { background: var(--warn-ink); }
+.link-btn { background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ---------- tata letak */
+.grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+@media (max-width: 920px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.panel-head label, .panel-head h2 { font-size: 15px; font-weight: 650; margin: 0; }
+.hint { font-size: 12.5px; color: var(--muted); }
+
+textarea#links {
+  width: 100%; min-height: 260px; resize: vertical;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink);
+  font: 13.5px/1.55 var(--mono); white-space: pre; overflow: auto;
+}
+textarea#links:focus { outline: 2px solid var(--focus); outline-offset: 1px; background: var(--panel); }
+.count-line { margin: 6px 2px 12px; font-size: 13px; }
+
+/* ---------- tombol */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  font: inherit; font-weight: 550; cursor: pointer; line-height: 1.2;
+}
+.btn:hover { background: var(--accent-soft); }
+.btn:focus-visible, .chip:focus-visible, .toggle:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding-inline: 22px; }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.danger { border-color: var(--blocked-line); color: var(--blocked-ink); background: var(--blocked-bg); }
+.btn.small { padding: 5px 11px; font-size: 13px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn[hidden], [hidden] { display: none !important; }
+
+/* ---------- legenda & lencana */
+.legend { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); display: grid; gap: 10px; }
+.legend > div { display: grid; gap: 3px; }
+.legend dt { margin: 0; }
+.legend dd { margin: 0 0 0 2px; font-size: 13px; color: var(--muted); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid var(--none-line);
+  background: var(--none-bg); color: var(--none-ink); font-size: 12.5px; font-weight: 700; letter-spacing: .25px;
+}
+.badge i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; flex: none; box-sizing: border-box; }
+.badge.blocked i { background: currentColor; }
+.badge.restricted i { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.badge.wait i, .badge.none i { border-style: dotted; }
+.badge.open { background: var(--open-bg); color: var(--open-ink); border-color: var(--open-line); }
+.badge.blocked { background: var(--blocked-bg); color: var(--blocked-ink); border-color: var(--blocked-line); }
+.badge.restricted { background: var(--restricted-bg); color: var(--restricted-ink); border-color: var(--restricted-line); }
+.badge.none, .badge.wait { font-weight: 600; }
+
+/* ---------- filter */
+.tools { display: flex; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13.5px;
+}
+.chip b { font-variant-numeric: tabular-nums; font-size: 15px; }
+.chip[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--accent-soft); }
+.chip.open b { color: var(--open-ink); } .chip.blocked b { color: var(--blocked-ink); } .chip.restricted b { color: var(--restricted-ink); }
+.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--none-line); }
+.chip.open .dot { background: var(--open-line); } .chip.blocked .dot { background: var(--blocked-line); } .chip.restricted .dot { background: var(--restricted-line); }
+
+/* ---------- progres */
+.progress { margin: 0 0 12px; }
+.bar { height: 6px; background: var(--line-soft); border-radius: 99px; overflow: hidden; }
+.fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+.progress-text { margin-top: 5px; font-size: 13px; color: var(--muted); }
+
+/* ---------- tabel */
+.table-wrap { border: 1px solid var(--line-soft); border-radius: 10px; overflow: auto; max-height: 72vh; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  position: sticky; top: 0; z-index: 1; text-align: left; background: var(--panel);
+  padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted);
+}
+tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tr.row.hidden, tr.detail.hidden { display: none; }
+thead th:nth-child(2), tbody tr.row td:nth-child(2) { min-width: 250px; }
+.c-num { width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.c-act { width: 78px; text-align: right; }
+.url { font-family: var(--mono); font-size: 13px; word-break: break-all; }
+.host { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+.conf { font-size: 13px; font-weight: 600; }
+.conf-tinggi { color: var(--ok-ink); } .conf-sedang { color: var(--warn-ink); } .conf-rendah { color: var(--blocked-ink); }
+.why { color: var(--ink); font-size: 13.5px; }
+.toggle { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; padding: 2px 4px; text-decoration: underline; }
+.empty { padding: 36px 20px; text-align: center; color: var(--muted); }
+.empty p { margin: 4px 0; }
+
+tr.detail > td { background: var(--bg); padding: 14px 16px 16px 56px; }
+.detail-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 0 0 12px; }
+.detail-grid dt { color: var(--muted); }
+.detail-grid dd { margin: 0; word-break: break-all; }
+.detail h4 { margin: 12px 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.sig-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.sig-list li { display: flex; gap: 8px; align-items: baseline; }
+.sig-tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--none-line); background: var(--none-bg); color: var(--none-ink); white-space: nowrap; }
+.sig-tag.blocked { background: var(--blocked-bg); color: var(--blocked-ink); border-color: var(--blocked-line); }
+.sig-tag.restricted { background: var(--restricted-bg); color: var(--restricted-ink); border-color: var(--restricted-line); }
+.sig-tag.open { background: var(--open-bg); color: var(--open-ink); border-color: var(--open-line); }
+.hops { width: 100%; font-size: 12.5px; border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+.hops th { position: static; background: var(--panel); font-size: 11.5px; padding: 5px 8px; }
+.hops td { padding: 5px 8px; font-family: var(--mono); word-break: break-all; border-bottom: 1px solid var(--line-soft); }
+.hops tr:last-child td { border-bottom: 0; }
+
+.foot { margin: 18px 0 28px; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+@media (max-width: 700px) {
+  .wrap { padding: 0 12px; }
+  .top-inner { flex-wrap: wrap; }
+  .table-wrap { max-height: none; overflow: visible; border: 0; }
+  table, tbody { display: block; }
+  thead { display: none; }
+  tr.row {
+    display: grid; grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas: "num url act" ". status conf" ". why why";
+    gap: 6px 10px; padding: 12px 4px; border-bottom: 1px solid var(--line-soft);
+  }
+  tr.row td { padding: 0; border: 0; min-width: 0 !important; }
+  tr.row td:nth-child(1) { grid-area: num; }
+  tr.row td:nth-child(2) { grid-area: url; }
+  tr.row td:nth-child(3) { grid-area: status; }
+  tr.row td:nth-child(4) { grid-area: conf; align-self: center; text-align: right; }
+  tr.row td:nth-child(5) { grid-area: why; }
+  tr.row td:nth-child(6) { grid-area: act; text-align: right; width: auto; }
+  tr.detail { display: block; }
+  tr.detail > td { display: block; padding: 12px 10px 14px; border-radius: 8px; }
+  .detail-grid { grid-template-columns: 1fr; gap: 0; }
+  .detail-grid dt { margin-top: 6px; }
+  .hops { display: block; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+
+/* ---------- khusus versi web-based */
+.settings, .about { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.settings > summary, .about > summary { cursor: pointer; font-weight: 650; font-size: 14px; padding: 2px 0; }
+.settings > summary:focus-visible, .about > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field { display: grid; gap: 4px; margin: 12px 0 0; }
+.field label { font-size: 13px; font-weight: 600; }
+.field .hint { margin: 0; }
+.field textarea, .field input[type="number"] {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: 13px/1.5 var(--mono);
+}
+.field textarea { min-height: 62px; resize: vertical; white-space: pre; }
+.field input[type="number"] { width: 100px; }
+.field textarea:focus, .field input:focus { outline: 2px solid var(--focus); outline-offset: 1px; background: var(--panel); }
+.check { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 13px; }
+.check input { margin-top: 3px; }
+.about p, .about li { font-size: 13px; color: var(--muted); margin: 6px 0; }
+.about ul { padding-left: 18px; margin: 6px 0; }
+.about b { color: var(--ink); }
+.note { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.steps li { display: flex; gap: 8px; align-items: baseline; }
+.steps .k { font-weight: 700; min-width: 86px; }
+
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+          <path d="M12 2.5 4.5 5.5v5.7c0 4.6 3.1 8.8 7.5 10.3 4.4-1.5 7.5-5.7 7.5-10.3V5.5L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <circle cx="12" cy="11.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M14.6 14.1 17 16.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h1>Cek Status Blokir Tautan</h1>
+          <p>Pemeriksaan dari jaringan Anda sendiri · berjalan penuh di browser</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div id="env" class="env env-loading" role="status" aria-live="polite">
+      <span class="env-dot" aria-hidden="true"></span>
+      <span class="env-text" id="envText">Menyiapkan…</span>
+      <button type="button" id="recal" class="link-btn" hidden>Kalibrasi ulang</button>
+    </div>
+    <div id="note" class="note" hidden></div>
+
+    <main class="grid">
+      <section class="panel input-panel" aria-labelledby="lblLinks">
+        <div class="panel-head">
+          <label for="links" id="lblLinks">Daftar tautan</label>
+          <span class="hint">satu per baris</span>
+        </div>
+        <textarea id="links" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="https://contoh-situs.com&#10;contoh-lain.net/halaman&#10;hxxps://contoh[.]org/daftar"></textarea>
+        <div class="count-line"><span id="lineCount">0 tautan</span><span class="muted"> · Ctrl+Enter untuk memeriksa</span></div>
+
+        <div class="actions">
+          <button type="button" id="go" class="btn primary">Periksa</button>
+          <button type="button" id="stop" class="btn danger" hidden>Hentikan</button>
+          <button type="button" id="clear" class="btn">Bersihkan</button>
+          <label class="btn file" for="file">Impor .txt<input type="file" id="file" accept=".txt,.csv,text/plain" hidden></label>
+        </div>
+
+        <dl class="legend">
+          <div><dt><span class="badge open"><i></i>BELUM TERBLOKIR</span></dt><dd>Tautan tersambung dari jaringan Anda.</dd></div>
+          <div><dt><span class="badge blocked"><i></i>TERBLOKIR</span></dt><dd>Domain ada tetapi gagal tersambung dari jaringan Anda (pola blokir DNS/DPI), atau ada di daftar terblokir lokal.</dd></div>
+          <div><dt><span class="badge restricted"><i></i>DIBATASI KOMDIGI</span></dt><dd>Domain ada di daftar pembatasan yang Anda isi. Browser tidak dapat mendeteksi ini otomatis.</dd></div>
+        </dl>
+
+        <details class="settings">
+          <summary>Pengaturan &amp; kalibrasi</summary>
+          <div class="field">
+            <label for="setBlockedTest">Domain uji yang pasti terblokir</label>
+            <p class="hint">Untuk kalibrasi: dipakai memastikan jaringan Anda memang menerapkan blokir (satu per baris).</p>
+            <textarea id="setBlockedTest" spellcheck="false" placeholder="domain-terblokir.example"></textarea>
+          </div>
+          <div class="field">
+            <label for="setOpenTest">Domain pembanding yang pasti terbuka</label>
+            <textarea id="setOpenTest" spellcheck="false"></textarea>
+          </div>
+          <div class="field">
+            <label for="setRestricted">Daftar DIBATASI KOMDIGI</label>
+            <p class="hint">Domain (dan subdomainnya) yang selalu dilaporkan DIBATASI KOMDIGI.</p>
+            <textarea id="setRestricted" spellcheck="false" placeholder="auth.contoh.org"></textarea>
+          </div>
+          <div class="field">
+            <label for="setBlocked">Daftar TERBLOKIR lokal</label>
+            <p class="hint">Pendukung, mis. salinan daftar TrustPositif yang Anda miliki. Bila situs masih tersambung, hasil tetap BELUM TERBLOKIR dengan catatan konflik.</p>
+            <textarea id="setBlocked" spellcheck="false" placeholder="contoh-judi.example"></textarea>
+          </div>
+          <label class="check"><input type="checkbox" id="setDoh"><span><b>Gunakan DNS publik (Cloudflare)</b> untuk membedakan situs yang sudah mati dari yang terblokir. Nama domain yang diperiksa akan dikirim ke Cloudflare.</span></label>
+          <div class="field">
+            <label for="setTimeout">Batas waktu per sambungan (detik)</label>
+            <input type="number" id="setTimeout" min="2" max="30" step="1">
+          </div>
+          <div class="actions"><button type="button" id="saveSettings" class="btn">Simpan &amp; kalibrasi</button></div>
+          <p class="hint">Pengaturan disimpan di browser ini saja.</p>
+        </details>
+
+        <details class="about">
+          <summary>Cara kerja &amp; batasan</summary>
+          <ul>
+            <li>Pemeriksaan <b>berjalan di browser Anda</b>, jadi keluar lewat ISP Anda. Itu sebabnya blokir Komdigi benar-benar terlihat, tidak seperti pada server di luar negeri.</li>
+            <li>Browser tidak boleh membaca isi atau tujuan redirect situs lain. Yang bisa diamati hanya <b>tersambung</b> atau <b>gagal tersambung</b>. Halaman blokir yang disajikan lewat DNS menghasilkan galat sertifikat; DPI menghasilkan reset koneksi; keduanya tampak sebagai "gagal".</li>
+            <li>Gagal tersambung juga terjadi pada situs yang mati. Karena itu keyakinan <b>rendah</b> berarti verifikasi manual; DNS publik membantu membedakannya.</li>
+            <li><b>DIBATASI KOMDIGI</b> tidak dapat dideteksi dari browser; status ini hanya berasal dari daftar yang Anda isi.</li>
+            <li>VPN, DNS terenkripsi, atau jaringan non-ISP Indonesia membuat blokir tidak terlihat. Isi domain uji terblokir agar banner di atas memperingatkan hal itu.</li>
+            <li>Hasil adalah pengamatan dari jaringan ini, bukan data resmi TrustPositif.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="lblRes">
+        <div class="panel-head">
+          <h2 id="lblRes">Hasil</h2>
+          <div class="tools">
+            <button type="button" id="copy" class="btn small" disabled>Salin</button>
+            <button type="button" id="csv" class="btn small" disabled>Ekspor CSV</button>
+          </div>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Saring hasil"></div>
+        <div class="progress" id="progress" hidden>
+          <div class="bar"><span id="barFill" class="fill"></span></div>
+          <div class="progress-text" id="progressText" aria-live="polite"></div>
+        </div>
+        <div class="table-wrap">
+          <table id="table">
+            <thead>
+              <tr>
+                <th class="c-num">#</th><th>Tautan</th><th>Status</th><th class="c-conf">Keyakinan</th><th>Keterangan</th>
+                <th class="c-act"><span class="sr">Detail</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty">
+            <p><b>Belum ada hasil.</b></p>
+            <p>Tempel tautan di kolom kiri lalu tekan <i>Periksa</i>. Tautan boleh tanpa <code>http://</code> dan boleh berbentuk <code>hxxp://contoh[.]com</code>.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="foot" id="foot"></footer>
+  </div>
+
+  <script>
+'use strict';
+/**
+ * Versi web-based: seluruh pemeriksaan berjalan di BROWSER pengguna (tanpa server),
+ * sehingga permintaan keluar lewat ISP pengguna sendiri.
+ * Batasan browser: isi dan tujuan redirect situs lain tidak boleh dibaca (mode "no-cors"),
+ * jadi yang dapat diamati hanyalah "tersambung" atau "gagal tersambung".
+ */
+(() => {
+  const S = { OPEN: 'BELUM TERBLOKIR', BLOCKED: 'TERBLOKIR', RESTRICTED: 'DIBATASI KOMDIGI' };
+  const CLS = { [S.OPEN]: 'open', [S.BLOCKED]: 'blocked', [S.RESTRICTED]: 'restricted' };
+  const HARD_LIMIT = 5000;
+  const CONCURRENCY = 6;
+  const HTTP_ALLOWED = location.protocol !== 'https:'; // halaman https tidak boleh memanggil http (mixed content)
+
+  const $ = (id) => document.getElementById(id);
+  const el = {};
+  for (const id of ['links', 'lineCount', 'go', 'stop', 'clear', 'file', 'rows', 'empty', 'chips', 'progress', 'barFill', 'progressText',
+    'copy', 'csv', 'env', 'envText', 'recal', 'foot', 'note',
+    'setBlockedTest', 'setOpenTest', 'setRestricted', 'setBlocked', 'setDoh', 'setTimeout', 'saveSettings']) el[id] = $(id);
+
+  // ---------------------------------------------------------------- penyimpanan ringan (boleh gagal)
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('cek.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('cek.' + k, JSON.stringify(v)); } catch { /* abaikan */ } },
+  };
+
+  const settings = {
+    blockedTest: store.get('blockedTest', ''),
+    openTest: store.get('openTest', 'example.com'),
+    restricted: store.get('restricted', ''),
+    blocked: store.get('blocked', ''),
+    doh: store.get('doh', false),
+    timeout: store.get('timeout', 8),
+  };
+  let restrictedSet = new Set();
+  let blockedSet = new Set();
+  let envState = { state: 'unconfigured', message: '', checks: [], ranAt: null };
+  const state = { rows: [], filter: 'ALL', running: false, abort: null };
+
+  // ---------------------------------------------------------------- util
+  function h(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === false || v == null) continue;
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) n.append(kid.nodeType ? kid : String(kid));
+    return n;
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wib = (iso) => {
+    try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(iso)) + ' WIB'; } catch { return iso; }
+  };
+
+  // ---------------------------------------------------------------- daftar domain lokal
+  function extractHost(line) {
+    let s = String(line).replace(/\s+#.*$/, '').trim();
+    if (!s || s.startsWith('#') || s.startsWith(';')) return null;
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^\*\./, '');
+    const m = /^([^/?#\s]+)(.*)$/.exec(s);
+    if (!m || (m[2] && m[2] !== '/')) return null;
+    const host = m[1].replace(/:\d+$/, '').toLowerCase().replace(/\.$/, '');
+    return /^[a-z0-9._-]+$/.test(host) && host.includes('.') ? host : null;
+  }
+  const buildSet = (text) => new Set(String(text).split(/\r?\n/).map(extractHost).filter(Boolean));
+  function matchList(host, set) {
+    if (!set.size) return null;
+    const labels = host.split('.');
+    for (let i = 0; i < labels.length - 1; i++) {
+      const cand = labels.slice(i).join('.');
+      if (set.has(cand)) return cand;
+    }
+    return null;
+  }
+  const lines = (text) => String(text).split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+
+  // ---------------------------------------------------------------- normalisasi masukan
+  function isInternalHost(host) {
+    if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return true;
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
+    if (m) {
+      const [a, b] = [Number(m[1]), Number(m[2])];
+      return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+        || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+    }
+    if (host.includes(':')) return /^(::1?|f[cd]|fe[89ab])/i.test(host);
+    return false;
+  }
+
+  function normalizeInput(raw) {
+    let s = String(raw ?? '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    if (!s) return { error: 'Baris kosong' };
+    if (s.length > 2048) return { error: 'Tautan terlalu panjang (>2048 karakter)' };
+    s = s.replace(/^[<"'(]+|[>"'),;]+$/g, '');
+    s = s.replace(/^hxxp(s?)/i, 'http$1').replace(/\[:\]/g, ':').replace(/\[\.\]|\(\.\)|\[dot\]/gi, '.');
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
+    if (!hasScheme && /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[^/]*\.[^/]*:\d+(\/|$)/.test(s)) return { error: 'Skema tidak didukung (hanya http/https)' };
+    let url;
+    try { url = new URL(hasScheme ? s : 'http://' + s); } catch { return { error: 'Format tautan tidak valid' }; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return { error: 'Skema tidak didukung (hanya http/https)' };
+    const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    if (!host || host.length > 253) return { error: 'Nama host tidak valid' };
+    const isIp = /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':');
+    if (!isIp && !host.includes('.')) return { error: 'Nama host tidak valid (tanpa titik)' };
+    if (isInternalHost(host)) return { error: 'Alamat internal/privat tidak diperiksa', refused: true };
+    return { host, hostport: url.host, path: (url.pathname || '/') + (url.search || ''), port: url.port, scheme: hasScheme ? url.protocol : null, isIp };
+  }
+
+  // ---------------------------------------------------------------- sondase jaringan
+  async function tryFetch(url, ms, init = {}) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    const t0 = performance.now();
+    try {
+      const r = await fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'follow', signal: ac.signal, ...init });
+      return { ok: true, resp: r, type: r.type, ms: Math.round(performance.now() - t0), abort: () => ac.abort() };
+    } catch (e) {
+      return { ok: false, timeout: e.name === 'AbortError', error: e.name, ms: Math.round(performance.now() - t0) };
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  /** Sambungan "no-cors": berhasil = ada respons (isi tak terbaca); TypeError = gagal tersambung. */
+  async function reach(url, ms) {
+    const r = await tryFetch(url, ms, { mode: 'no-cors' });
+    if (r.ok) r.abort(); // hentikan unduhan isi halaman
+    return r;
+  }
+
+  /** DNS publik via DoH (opsional): membedakan domain mati (NXDOMAIN) dari domain yang ada tetapi tak tersambung. */
+  async function dohLookup(host, ms) {
+    const q = async (type) => {
+      const r = await tryFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, ms, { headers: { accept: 'application/dns-json' } });
+      if (!r.ok) return { fail: true };
+      try { return await r.resp.json(); } catch { return { fail: true }; }
+    };
+    const [a, aaaa] = await Promise.all([q('A'), q('AAAA')]);
+    if (a.fail && aaaa.fail) return { state: 'unavailable' };
+    const ok = [a, aaaa].filter((x) => !x.fail);
+    if (ok.some((x) => x.Status === 3)) return { state: 'nxdomain' };
+    const ips = ok.flatMap((x) => (x.Answer || []).filter((r) => r.type === 1 || r.type === 28).map((r) => r.data));
+    if (ips.length) return { state: 'exists', ips: [...new Set(ips)] };
+    return ok.some((x) => x.Status === 0) ? { state: 'nodata' } : { state: 'unavailable' };
+  }
+
+  // ---------------------------------------------------------------- keputusan status
+  const fmtStep = (r) => (r.ok ? `tersambung (${r.type}, ${r.ms} ms)` : r.timeout ? `batas waktu (${r.ms} ms)` : `gagal tersambung — ${r.error} (${r.ms} ms)`);
+
+  async function checkOne(raw, opts = {}) {
+    const t0 = Date.now();
+    const base = { input: String(raw ?? '').slice(0, 2048), checkedAt: new Date(t0).toISOString() };
+    const n = normalizeInput(raw);
+    if (n.error) return { ...base, status: null, state: n.refused ? 'ditolak' : 'tidak_valid', message: n.error, ms: Date.now() - t0 };
+
+    const ms = Math.max(2, Math.min(30, Number(settings.timeout) || 8)) * 1000;
+    const rl = matchList(n.host, opts.restrictedSet ?? restrictedSet);
+    const bl = matchList(n.host, opts.blockedSet ?? blockedSet);
+    const envOk = opts.envOk !== undefined ? opts.envOk : envState.state === 'ok';
+    const steps = [];
+    const done = (status, confidence, reasons) => ({
+      ...base, status, confidence, reasons, summary: reasons[0], host: n.host, ms: Date.now() - t0, evidence: { steps },
+    });
+
+    if (rl) {
+      steps.push({ k: 'Daftar lokal', v: `domain tercantum di daftar pembatasan (${rl})` });
+      return done(S.RESTRICTED, 'tinggi', [`Domain tercantum di daftar pembatasan lokal (${rl})`]);
+    }
+
+    // 1) HTTPS dahulu: halaman blokir lewat DNS menghasilkan galat sertifikat, DPI menghasilkan RST — keduanya "gagal tersambung".
+    const schemes = n.port && n.scheme ? [n.scheme] : ['https:', 'http:'];
+    let https = null;
+    if (schemes.includes('https:')) {
+      const u = `https://${n.hostport}${n.path}`;
+      https = await reach(u, ms);
+      if (!https.ok && !https.timeout) { await sleep(300); https = await reach(u, ms); } // ulangi sekali untuk gangguan sesaat
+      steps.push({ k: 'HTTPS', v: fmtStep(https) });
+    }
+    if (https && https.ok) {
+      const reasons = [`HTTPS tersambung (${https.ms} ms) — situs merespons`];
+      let conf = envOk ? 'tinggi' : 'sedang';
+      if (!envOk) reasons.push('Belum terkalibrasi di jaringan ISP — hasil "belum terblokir" belum tentu mewakili jaringan yang menerapkan blokir');
+      if (bl) {
+        conf = 'rendah';
+        reasons.unshift(`KONFLIK: domain ada di daftar terblokir lokal (${bl}), tetapi situs masih merespons — verifikasi manual`);
+      }
+      return done(S.OPEN, conf, reasons);
+    }
+
+    // 2) HTTP (hanya bila halaman ini tidak dibuka lewat https)
+    let http = null;
+    const tryHttp = schemes.includes('http:') && HTTP_ALLOWED;
+    if (tryHttp) {
+      http = await reach(`http://${n.hostport}${n.path}`, ms);
+      steps.push({ k: 'HTTP', v: fmtStep(http) });
+    } else if (schemes.includes('http:')) {
+      steps.push({ k: 'HTTP', v: 'tidak dicoba (halaman dibuka lewat https; buka berkas langsung dari komputer untuk memeriksa HTTP)' });
+    }
+
+    // 3) DNS publik (opsional)
+    let doh = { state: 'off' };
+    if (settings.doh) {
+      doh = await dohLookup(n.host, ms);
+      steps.push({ k: 'DNS publik', v: { exists: `domain ada (${(doh.ips || []).slice(0, 3).join(', ')})`, nxdomain: 'NXDOMAIN — domain tidak terdaftar', nodata: 'domain ada tetapi tanpa alamat A/AAAA', unavailable: 'tidak dapat dihubungi' }[doh.state] });
+    }
+
+    if (http && http.ok) {
+      const reasons = ['HTTPS gagal tetapi HTTP merespons — bisa situs tanpa HTTPS, atau halaman blokir ISP yang disajikan lewat HTTP; periksa manual'];
+      if (bl) reasons.unshift(`KONFLIK: domain ada di daftar terblokir lokal (${bl}) — verifikasi manual`);
+      return done(S.OPEN, 'rendah', reasons);
+    }
+    const why = `${https ? `HTTPS ${https.timeout ? 'batas waktu' : 'gagal/di-reset'}` : ''}${http ? ' dan HTTP gagal' : ''}`.trim();
+    if (bl) return done(S.BLOCKED, 'sedang', [`Domain tercantum di daftar terblokir lokal (${bl})`, `Koneksi dari jaringan Anda gagal (${why})`]);
+    if (doh.state === 'nxdomain' || doh.state === 'nodata') {
+      return done(S.OPEN, 'rendah', ['Domain tidak ter-resolve di DNS publik — kemungkinan sudah mati, bukan diblokir; verifikasi manual']);
+    }
+    if (doh.state === 'exists') {
+      return done(S.BLOCKED, http ? 'sedang' : 'rendah', [
+        `Domain ada di DNS publik, tetapi koneksi dari jaringan Anda gagal (${why}) — pola pemblokiran`,
+        ...(http ? [] : ['HTTP tidak dapat dicoba dari halaman ini, jadi keyakinan lebih rendah']),
+      ]);
+    }
+    return done(S.BLOCKED, 'rendah', [
+      `Tidak dapat dijangkau dari jaringan Anda (${why}); tidak dapat dibedakan dari situs yang sudah mati`,
+      settings.doh ? 'DNS publik tidak dapat dihubungi' : 'Aktifkan "DNS publik" di Pengaturan untuk membedakan situs mati dari yang terblokir',
+    ]);
+  }
+
+  // ---------------------------------------------------------------- kalibrasi
+  async function calibrate() {
+    const blockedTest = lines(settings.blockedTest);
+    const openTest = lines(settings.openTest);
+    const ranAt = new Date().toISOString();
+    if (!blockedTest.length) {
+      envState = { state: 'unconfigured', ranAt, checks: [], message: 'Kalibrasi belum diisi: tambahkan domain yang pasti terblokir di Pengaturan. Tanpa itu, tidak ada jaminan jaringan Anda menerapkan blokir (mis. bila memakai VPN) — hasil "BELUM TERBLOKIR" hanya berkeyakinan sedang.' };
+      return renderEnv();
+    }
+    el.envText.textContent = 'Menjalankan kalibrasi…';
+    const items = [...blockedTest.map((d) => ({ input: d, expect: S.BLOCKED })), ...openTest.map((d) => ({ input: d, expect: S.OPEN }))];
+    const checks = await Promise.all(items.map(async (it) => {
+      const r = await checkOne(it.input, { envOk: false, restrictedSet: new Set(), blockedSet: new Set() });
+      const ok = r.status === it.expect && !(it.expect === S.OPEN && r.confidence === 'rendah');
+      return { ...it, got: r.status, ok };
+    }));
+    const bad = checks.filter((c) => !c.ok);
+    let message;
+    if (!bad.length) message = 'Terkalibrasi: domain uji terblokir tidak dapat dijangkau dari jaringan Anda, sesuai harapan.';
+    else if (bad.some((c) => c.expect === S.BLOCKED)) message = `PERINGATAN: ${bad.filter((c) => c.expect === S.BLOCKED).map((c) => c.input).join(', ')} masih dapat dijangkau. Jaringan Anda mungkin tidak menerapkan blokir (VPN, DNS terenkripsi, atau jaringan non-ISP Indonesia) — hasil "BELUM TERBLOKIR" tidak dapat diandalkan.`;
+    else message = `PERINGATAN: domain pembanding ${bad.map((c) => c.input).join(', ')} tidak dapat dijangkau — periksa koneksi internet.`;
+    envState = { state: bad.length ? 'warn' : 'ok', message, checks, ranAt };
+    renderEnv();
+  }
+
+  function renderEnv() {
+    el.env.className = `env env-${envState.state}`;
+    el.envText.textContent = envState.message + (envState.state === 'ok' ? ` (diperiksa ${wib(envState.ranAt)})` : '');
+    el.recal.hidden = false;
+  }
+
+  // ---------------------------------------------------------------- baris hasil (tampilan)
+  const statusKey = (r) => (!r ? 'wait' : r.status ? CLS[r.status] : 'none');
+  const label = (r) => (!r ? 'menunggu' : r.status || (r.state === 'ditolak' ? 'DITOLAK' : 'TIDAK VALID'));
+  const badgeFor = (r) => h('span', { class: `badge ${statusKey(r)}` }, h('i', { 'aria-hidden': 'true' }), label(r));
+
+  function renderRow(row) {
+    const r = row.result;
+    const tds = row.tr.children;
+    tds[2].replaceChildren(badgeFor(r));
+    tds[3].replaceChildren(r && r.confidence ? h('span', { class: `conf conf-${r.confidence}` }, r.confidence) : '');
+    tds[4].textContent = r ? (r.summary || r.message || '') : '';
+    tds[1].querySelector('.host').textContent = r && r.host && r.host !== row.input ? r.host : '';
+    tds[5].replaceChildren();
+    if (r && r.evidence) tds[5].append(h('button', { type: 'button', class: 'toggle', 'aria-expanded': String(row.open), onclick: () => toggleDetail(row) }, row.open ? 'Tutup' : 'Detail'));
+    row.tr.dataset.status = r ? label(r) : 'MENUNGGU';
+    if (row.open) fillDetail(row);
+    applyFilterToRow(row);
+  }
+
+  function addRows(inputs) {
+    const frag = document.createDocumentFragment();
+    const created = inputs.map((input) => {
+      const row = { id: state.rows.length + 1, input, result: null, open: false };
+      row.tr = h('tr', { class: 'row' },
+        h('td', { class: 'c-num' }, String(row.id)),
+        h('td', {}, h('div', { class: 'url', title: input }, input), h('div', { class: 'host' })),
+        h('td'), h('td', { class: 'c-conf' }), h('td', { class: 'why' }), h('td', { class: 'c-act' }));
+      row.dtr = h('tr', { class: 'detail hidden' }, h('td', { colspan: '6' }));
+      frag.append(row.tr, row.dtr);
+      state.rows.push(row);
+      return row;
+    });
+    el.rows.append(frag);
+    created.forEach(renderRow);
+    el.empty.hidden = state.rows.length > 0;
+    return created;
+  }
+
+  function toggleDetail(row) {
+    row.open = !row.open;
+    row.dtr.classList.toggle('hidden', !row.open || !passes(row));
+    if (row.open) fillDetail(row);
+    const b = row.tr.querySelector('.toggle');
+    if (b) { b.textContent = row.open ? 'Tutup' : 'Detail'; b.setAttribute('aria-expanded', String(row.open)); }
+  }
+
+  function fillDetail(row) {
+    const r = row.result;
+    if (!r || !r.evidence) return;
+    row.dtr.firstElementChild.replaceChildren(
+      h('dl', { class: 'detail-grid' },
+        h('dt', {}, 'Host'), h('dd', {}, r.host || '-'),
+        h('dt', {}, 'Dicek pada'), h('dd', {}, `${wib(r.checkedAt)} · ${r.ms} ms`)),
+      h('h4', {}, 'Alasan'),
+      h('ul', { class: 'steps' }, (r.reasons || []).map((t) => h('li', {}, t))),
+      h('h4', {}, 'Langkah pemeriksaan'),
+      h('ul', { class: 'steps' }, r.evidence.steps.map((s) => h('li', {}, h('span', { class: 'k' }, s.k), h('span', {}, s.v)))));
+  }
+
+  // ---------------------------------------------------------------- filter & ringkasan
+  function passes(row) {
+    if (state.filter === 'ALL') return true;
+    const r = row.result;
+    if (state.filter === 'NONE') return Boolean(r && r.status === null);
+    return Boolean(r && r.status === state.filter);
+  }
+  function applyFilterToRow(row) {
+    const ok = passes(row);
+    row.tr.classList.toggle('hidden', !ok);
+    row.dtr.classList.toggle('hidden', !ok || !row.open);
+  }
+  function renderChips() {
+    const c = { ALL: state.rows.length, [S.OPEN]: 0, [S.BLOCKED]: 0, [S.RESTRICTED]: 0, NONE: 0 };
+    for (const row of state.rows) {
+      if (!row.result) continue;
+      if (row.result.status === null) c.NONE++; else c[row.result.status]++;
+    }
+    const defs = [['ALL', 'Semua', 'all'], [S.OPEN, S.OPEN, 'open'], [S.BLOCKED, S.BLOCKED, 'blocked'], [S.RESTRICTED, S.RESTRICTED, 'restricted'], ['NONE', 'Tidak diperiksa', 'none']];
+    el.chips.replaceChildren(...defs.map(([key, text, cls]) =>
+      h('button', { type: 'button', class: `chip ${cls}`, 'aria-pressed': String(state.filter === key), onclick: () => { state.filter = key; state.rows.forEach(applyFilterToRow); renderChips(); } },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }), text, h('b', {}, String(c[key])))));
+    el.copy.disabled = el.csv.disabled = !state.rows.some((r) => r.result);
+  }
+
+  // ---------------------------------------------------------------- menjalankan pemeriksaan
+  function parseLines(text) {
+    const seen = new Set();
+    const out = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const s = raw.trim();
+      if (!s || s.startsWith('#')) continue;
+      const k = s.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(s);
+    }
+    return out;
+  }
+  function updateLineCount() {
+    const n = parseLines(el.links.value).length;
+    el.lineCount.textContent = `${n} tautan`;
+    el.go.disabled = state.running || n === 0;
+  }
+  function setRunning(on) {
+    state.running = on;
+    el.stop.hidden = !on;
+    el.go.hidden = on;
+    updateLineCount();
+  }
+
+  async function start() {
+    let inputs = parseLines(el.links.value);
+    if (!inputs.length || state.running) return;
+    if (inputs.length > HARD_LIMIT) inputs = inputs.slice(0, HARD_LIMIT);
+    const rows = addRows(inputs);
+    renderChips();
+    setRunning(true);
+    el.progress.hidden = false;
+    el.barFill.style.width = '0%';
+    state.abort = new AbortController();
+    const total = rows.length;
+    let finished = 0;
+    let next = 0;
+    const tick = () => {
+      el.barFill.style.width = `${Math.round((finished / total) * 100)}%`;
+      el.progressText.textContent = `Memeriksa ${finished} dari ${total} tautan…`;
+    };
+    tick();
+    const worker = async () => {
+      while (!state.abort.signal.aborted) {
+        const i = next++;
+        if (i >= total) return;
+        const row = rows[i];
+        try { row.result = await checkOne(row.input); } catch (e) { row.result = { input: row.input, status: null, state: 'galat', message: `Galat: ${e.message}`, checkedAt: new Date().toISOString(), ms: 0 }; }
+        finished++;
+        renderRow(row);
+        if (finished % 3 === 0 || finished === total) renderChips();
+        tick();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
+    const aborted = state.abort.signal.aborted;
+    el.progressText.textContent = aborted ? `Dihentikan: ${finished} dari ${total} diperiksa.` : `Selesai: ${finished} dari ${total} tautan diperiksa.`;
+    rows.filter((r) => !r.result).forEach((r) => { r.tr.children[4].textContent = 'Tidak diperiksa (dihentikan)'; });
+    renderChips();
+    state.abort = null;
+    setRunning(false);
+  }
+
+  // ---------------------------------------------------------------- ekspor
+  const csvCell = (v) => {
+    let s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  function tableData() {
+    const head = ['No', 'Tautan', 'Status', 'Keyakinan', 'Keterangan', 'Host', 'Waktu Cek (WIB)'];
+    const body = state.rows.filter((r) => r.result).map((row) => {
+      const r = row.result;
+      return [row.id, row.input, r.status || (r.state === 'ditolak' ? 'DITOLAK' : 'TIDAK VALID'), r.confidence || '', (r.reasons ? r.reasons.join(' | ') : r.message) || '', r.host || '', wib(r.checkedAt)];
+    });
+    return { head, body };
+  }
+  function exportCsv() {
+    const { head, body } = tableData();
+    const text = '\uFEFF' + [head, ...body].map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(/[: ]/g, '-');
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: `hasil-cek-blokir-${stamp}.csv` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  async function copyTable() {
+    const { head, body } = tableData();
+    const text = [head, ...body].map((r) => r.map((c) => String(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = h('textarea', {}, text); document.body.append(t); t.select(); try { document.execCommand('copy'); } catch { /* abaikan */ } t.remove();
+    }
+    const old = el.copy.textContent; el.copy.textContent = 'Tersalin ✓'; setTimeout(() => { el.copy.textContent = old; }, 1500);
+  }
+
+  // ---------------------------------------------------------------- pengaturan
+  function loadSettingsUi() {
+    el.setBlockedTest.value = settings.blockedTest;
+    el.setOpenTest.value = settings.openTest;
+    el.setRestricted.value = settings.restricted;
+    el.setBlocked.value = settings.blocked;
+    el.setDoh.checked = Boolean(settings.doh);
+    el.setTimeout.value = String(settings.timeout);
+    restrictedSet = buildSet(settings.restricted);
+    blockedSet = buildSet(settings.blocked);
+  }
+  function saveSettings() {
+    settings.blockedTest = el.setBlockedTest.value;
+    settings.openTest = el.setOpenTest.value;
+    settings.restricted = el.setRestricted.value;
+    settings.blocked = el.setBlocked.value;
+    settings.doh = el.setDoh.checked;
+    settings.timeout = Math.max(2, Math.min(30, Number(el.setTimeout.value) || 8));
+    el.setTimeout.value = String(settings.timeout);
+    for (const [k, v] of Object.entries(settings)) store.set(k, v);
+    restrictedSet = buildSet(settings.restricted);
+    blockedSet = buildSet(settings.blocked);
+    el.foot.textContent = footText();
+    calibrate();
+  }
+  const footText = () => `Daftar lokal: ${blockedSet.size} terblokir, ${restrictedSet.size} dibatasi · pemeriksaan berjalan di browser ini, tidak ada data dikirim ke server aplikasi`;
+
+  // ---------------------------------------------------------------- pemasangan
+  el.go.addEventListener('click', start);
+  el.stop.addEventListener('click', () => state.abort && state.abort.abort());
+  el.clear.addEventListener('click', () => {
+    if (state.running) return;
+    state.rows = []; el.rows.replaceChildren(); el.empty.hidden = false; el.links.value = '';
+    el.progress.hidden = true; state.filter = 'ALL'; renderChips(); updateLineCount(); el.links.focus();
+  });
+  el.links.addEventListener('input', updateLineCount);
+  el.links.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); start(); } });
+  el.file.addEventListener('change', async () => {
+    const f = el.file.files[0];
+    if (!f) return;
+    const text = await f.text();
+    el.links.value = (el.links.value.trim() ? el.links.value.trimEnd() + '\n' : '') + text;
+    el.file.value = ''; updateLineCount();
+  });
+  el.csv.addEventListener('click', exportCsv);
+  el.copy.addEventListener('click', copyTable);
+  el.recal.addEventListener('click', calibrate);
+  el.saveSettings.addEventListener('click', saveSettings);
+
+  if (!HTTP_ALLOWED) {
+    el.note.hidden = false;
+    el.note.textContent = 'Halaman ini dibuka lewat https, sehingga browser melarang pemeriksaan http://. Situs tanpa HTTPS bisa salah tertandai. Untuk cakupan penuh, simpan berkas ini dan buka langsung dari komputer (klik ganda).';
+  }
+  loadSettingsUi();
+  el.foot.textContent = footText();
+  renderChips();
+  updateLineCount();
+  calibrate();
+})();
+
+  </script>
+</body>
+</html>
